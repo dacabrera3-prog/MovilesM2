@@ -1,18 +1,38 @@
-import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
-import * as SplashScreen from 'expo-splash-screen';
-import { useColorScheme } from 'react-native';
+import { Tabs } from 'expo-router/js-tabs';
+import { SQLiteProvider } from 'expo-sqlite';
+import { Text } from 'react-native';
 
-import { AnimatedSplashOverlay } from '@/components/animated-icon';
-import AppTabs from '@/components/app-tabs';
+import { Colores } from '@/constants/colores';
+import { migrarBaseDeDatos } from '@/db/database';
 
-SplashScreen.preventAutoHideAsync();
-
-export default function TabLayout() {
-  const colorScheme = useColorScheme();
+export default function RootLayout() {
   return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <AnimatedSplashOverlay />
-      <AppTabs />
-    </ThemeProvider>
+    // Abre (o crea) el archivo ecoreporte.db y ejecuta la migración antes de mostrar las pantallas
+    <SQLiteProvider databaseName="ecoreporte.db" onInit={migrarBaseDeDatos}>
+      <Tabs
+        screenOptions={{
+          headerStyle: { backgroundColor: Colores.primario },
+          headerTintColor: '#FFFFFF',
+          tabBarActiveTintColor: Colores.primario,
+          tabBarInactiveTintColor: Colores.textoSuave,
+        }}
+      >
+        <Tabs.Screen
+          name="index"
+          options={{
+            title: 'Reportes',
+            tabBarIcon: () => <Text style={{ fontSize: 20 }}>📋</Text>,
+          }}
+        />
+        <Tabs.Screen
+          name="perfil"
+          options={{
+            title: 'Mi perfil',
+            tabBarIcon: () => <Text style={{ fontSize: 20 }}>👤</Text>,
+          }}
+        />
+        <Tabs.Screen name="explore" options={{ href: null }} />
+      </Tabs>
+    </SQLiteProvider>
   );
 }
