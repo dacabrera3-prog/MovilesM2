@@ -17,7 +17,17 @@ export function validarReporte(datos: DatosReporte): string | null {
   return null;
 }
 
-export async function obtenerReportes(db: SQLiteDatabase): Promise<Reporte[]> {
+export async function obtenerReportes(
+  db: SQLiteDatabase,
+  categoria?: string
+): Promise<Reporte[]> {
+  if (categoria) {
+    return db.getAllAsync<Reporte>(
+      'SELECT * FROM reportes WHERE categoria = ? ORDER BY id DESC',
+      categoria
+    );
+  }
+
   return db.getAllAsync<Reporte>('SELECT * FROM reportes ORDER BY id DESC');
 }
 

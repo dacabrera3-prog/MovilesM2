@@ -33,13 +33,14 @@ export default function ReportesScreen() {
   const db = useSQLiteContext();
   const [reportes, setReportes] = useState<Reporte[]>([]);
   const [datos, setDatos] = useState<DatosReporte>(FORMULARIO_VACIO);
+  const [categoriaFiltro, setCategoriaFiltro] = useState<string | null>(null);
   const [mensajeError, setMensajeError] = useState('');
   const [cargando, setCargando] = useState(true);
   const [guardando, setGuardando] = useState(false);
 
   const cargar = useCallback(async () => {
     try {
-      setReportes(await obtenerReportes(db));
+      setReportes(await obtenerReportes(db, categoriaFiltro ?? undefined));
       setMensajeError('');
     } catch (error) {
       console.error('No se pudieron cargar los reportes.', error);
@@ -47,7 +48,7 @@ export default function ReportesScreen() {
     } finally {
       setCargando(false);
     }
-  }, [db]);
+  }, [db, categoriaFiltro]);
 
   useFocusEffect(
     useCallback(() => {
@@ -160,6 +161,26 @@ export default function ReportesScreen() {
       </View>
 
       <Text style={styles.subtitulo}>Reportes recientes</Text>
+      <Text style={styles.etiquetaFiltro}>Filtrar por categoría</Text>
+      <View style={styles.categoriasFiltro}>
+        {[null, ...CATEGORIAS].map((categoria) => {
+          const seleccionada = categoriaFiltro === categoria;
+          const etiqueta = categoria ?? 'Todas';
+          return (
+            <Pressable
+              key={etiqueta}
+              accessibilityRole="button"
+              accessibilityState={{ selected: seleccionada }}
+              onPress={() => setCategoriaFiltro(categoria)}
+              style={[styles.chip, seleccionada && styles.chipSeleccionado]}
+            >
+              <Text style={[styles.textoChip, seleccionada && styles.textoChipSeleccionado]}>
+                {etiqueta}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
     </View>
   );
 
@@ -190,7 +211,11 @@ export default function ReportesScreen() {
             )}
             ListHeaderComponent={encabezado}
             ListEmptyComponent={
-              <Text style={styles.vacio}>Todavía no hay reportes. ¡Crea el primero!</Text>
+              <Text style={styles.vacio}>
+                {categoriaFiltro
+                  ? `No hay reportes en la categoría ${categoriaFiltro}.`
+                  : 'Todavía no hay reportes. ¡Crea el primero!'}
+              </Text>
             }
             contentContainerStyle={styles.lista}
             keyboardShouldPersistTaps="handled"
@@ -237,6 +262,8 @@ const styles = StyleSheet.create({
   chipSeleccionado: { backgroundColor: Colores.primario, borderColor: Colores.primario },
   textoChip: { color: Colores.texto, fontSize: 14 },
   textoChipSeleccionado: { color: Colores.tarjeta, fontWeight: '600' },
+  etiquetaFiltro: { color: Colores.textoSuave, fontSize: 14, marginTop: 10 },
+  categoriasFiltro: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 },
   error: { color: Colores.error, fontSize: 14 },
   botonGuardar: {
     alignItems: 'center',
