@@ -9,6 +9,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { useSession } from '@/auth/SessionProvider';
 import { Colores } from '@/constants/colores';
 import {
   PERFIL_VACIO,
@@ -19,6 +20,8 @@ import {
 } from '@/storage/perfil';
 
 export default function PerfilScreen() {
+  const { usuario, cerrarSesionActual } = useSession();
+  const [cerrandoSesion, setCerrandoSesion] = useState(false);
   const [perfil, setPerfil] = useState<Perfil>(PERFIL_VACIO);
   const [cargando, setCargando] = useState(true);
   const [guardando, setGuardando] = useState(false);
@@ -29,9 +32,16 @@ export default function PerfilScreen() {
     let activo = true;
 
     async function cargarPerfil() {
+      if (!usuario) return;
       try {
-        const guardado = await obtenerPerfil();
-        if (activo) setPerfil(guardado);
+        const guardado = await obtenerPerfil(usuario.id);
+        if (activo) {
+          setPerfil({
+            ...guardado,
+            nombre: guardado.nombre || usuario.nombre,
+            correo: guardado.correo || usuario.correo,
+          });
+        }
       } catch (error) {
         console.error('No se pudo cargar el perfil.', error);
         if (activo) {
@@ -47,9 +57,10 @@ export default function PerfilScreen() {
     return () => {
       activo = false;
     };
-  }, []);
+  }, [usuario]);
 
   async function guardar() {
+    if (!usuario) return;
     const error = validarPerfil(perfil);
     if (error) {
       setEsError(true);
@@ -60,7 +71,7 @@ export default function PerfilScreen() {
     setGuardando(true);
     setMensaje('');
     try {
-      await guardarPerfil(perfil);
+      await guardarPerfil(perfil, usuario.id);
       setEsError(false);
       setMensaje('Perfil guardado.');
     } catch (error) {
@@ -69,6 +80,20 @@ export default function PerfilScreen() {
       setMensaje('No se pudo guardar el perfil. Intenta de nuevo.');
     } finally {
       setGuardando(false);
+    }
+  }
+
+  async function cerrarSesion() {
+    if (cerrandoSesion) return;
+    setCerrandoSesion(true);
+    try {
+      await cerrarSesionActual();
+    } catch (error) {
+      console.error('No se pudo cerrar la sesión.', error);
+      setEsError(true);
+      setMensaje('No se pudo cerrar la sesión.');
+    } finally {
+      setCerrandoSesion(false);
     }
   }
 
@@ -87,7 +112,7 @@ export default function PerfilScreen() {
       <View style={styles.contenido}>
         <Text style={styles.titulo}>Mi perfil</Text>
         <Text style={styles.descripcion}>
-          Tus datos ayudan a dar seguimiento a los reportes de tu comunidad.
+          Cuenta: {usuario?.correo ?? perfil.correo}
         </Text>
 
         <Text style={styles.etiqueta}>Nombre *</Text>
@@ -148,6 +173,17 @@ export default function PerfilScreen() {
             <Text style={styles.textoBoton}>Guardar perfil</Text>
           )}
         </Pressable>
+
+        <Pressable
+          accessibilityRole="button"
+          disabled={cerrandoSesion}
+          onPress={() => void cerrarSesion()}
+          style={[styles.botonCierre, cerrandoSesion && styles.botonDeshabilitado]}
+        >
+          <Text style={styles.textoBotonCierre}>
+            {cerrandoSesion ? 'Cerrando sesión...' : 'Cerrar sesión'}
+          </Text>
+        </Pressable>
       </View>
     </SafeAreaView>
   );
@@ -183,4 +219,13 @@ const styles = StyleSheet.create({
   botonPresionado: { opacity: 0.8 },
   botonDeshabilitado: { opacity: 0.65 },
   textoBoton: { color: Colores.tarjeta, fontSize: 16, fontWeight: '700' },
+  botonCierre: {
+    alignItems: 'center',
+    borderColor: Colores.error,
+    borderRadius: 10,
+    borderWidth: 1,
+    justifyContent: 'center',
+    minHeight: 50,
+  },
+  textoBotonCierre: { color: Colores.error, fontSize: 16, fontWeight: '700' },
 });

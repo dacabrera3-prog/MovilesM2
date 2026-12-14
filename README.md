@@ -1,56 +1,74 @@
-# Welcome to your Expo app 👋
+# EcoReporte Cuenca
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Aplicación Expo/React Native para registrar reportes ambientales y consultar únicamente los reportes asociados al usuario autenticado.
 
-## Get started
-
-1. Install dependencies
-
-   ```bash
-   npm install
-   ```
-
-2. Start the app
-
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+## Inicio
 
 ```bash
-npm run reset-project
+npm install
+npx expo start
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+## Flujo de autenticación
 
-### Other setup steps
+```mermaid
+flowchart TD
+    A[Abrir EcoReporte] --> B{¿Hay token en SecureStore?}
+    B -->|Sí| C{¿El token sigue vigente?}
+    B -->|No| D[Pantalla de inicio de sesión]
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+    C -->|Sí| E[Pestañas protegidas]
+    C -->|No| F[Sesión vencida]
+    F --> D
 
-## Learn more
+    D --> G{¿Quiere registrarse?}
+    G -->|Sí| H[Formulario de registro]
+    G -->|No| I[Formulario de inicio de sesión]
 
-To learn more about developing your project with Expo, look at the following resources:
+    H --> J[Validar nombre, correo y contraseñas]
+    J -->|Dato inválido| K[Error de validación]
+    K --> H
+    J -->|Válido| L{¿Correo repetido?}
+    L -->|Sí| M[Error: correo existente]
+    M --> H
+    L -->|No| N[Generar sal aleatoria]
+    N --> O[Crear hash SHA-256 con sal y estiramiento]
+    O --> P[Crear usuario]
+    P --> Q[Generar token aleatorio]
+    Q --> R[Guardar token en SecureStore]
+    R --> S[Crear sesión en SQLite]
+    S --> E
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+    I --> T[Validar correo y contraseña]
+    T -->|Dato inválido| U[Error de inicio de sesión]
+    U --> I
+    T -->|Válido| V[Buscar usuario]
+    V -->|No existe| W[Mensaje genérico]
+    W --> X[Registrar intento fallido]
+    X --> Y{¿Llegó al bloqueo?}
+    Y -->|Sí| Z[Bloquear cuenta por 15 minutos]
+    Y -->|No| I
+    Z --> I
+    V -->|Existe| AA[Comparar hash con sal]
+    AA -->|No coincide| W
+    AA -->|Coincide| AB[Reiniciar intentos]
+    AB --> AC[Generar nuevo token]
+    AC --> AD[Guardar token en SecureStore]
+    AD --> AE[Crear sesión vigente]
+    AE --> E
 
-## Join the community
+    E --> AF{¿Cerrar sesión?}
+    AF -->|Sí| AG[Borrar token de SecureStore]
+    AG --> AH[Borrar token de la tabla sesiones]
+    AH --> D
+    AF -->|No| E
 
-Join our community of developers creating universal apps.
+    E --> AI[Consulta filtrada por usuario_id]
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+    classDef seguridad fill:#dff4ff,stroke:#208AEF,color:#16324F
+    classDef error fill:#ffe4e4,stroke:#c62828,color:#7f0000
+    class N,O,R,S,AG,AH,AB,AI seguridad
+    class F,K,M,U,W,Z error
+```
+
+**Leyenda:** azul = control de seguridad; rojo = camino de error.

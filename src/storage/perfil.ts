@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-// AsyncStorage guarda pares clave → texto. Usamos un prefijo para ordenar las claves.
+// Cada cuenta debe tener su propio perfil.
 const CLAVE_PERFIL = '@ecoreporte/perfil';
 
 export type Perfil = {
@@ -18,13 +18,17 @@ export function validarPerfil(p: Perfil): string | null {
   return null;
 }
 
-export async function guardarPerfil(perfil: Perfil): Promise<void> {
-  // Solo se puede guardar texto: convertimos el objeto a JSON
-  await AsyncStorage.setItem(CLAVE_PERFIL, JSON.stringify(perfil));
+function clavePerfil(usuarioId: number): string {
+  return `${CLAVE_PERFIL}/${usuarioId}`;
 }
 
-export async function obtenerPerfil(): Promise<Perfil> {
-  const texto = await AsyncStorage.getItem(CLAVE_PERFIL);
+export async function guardarPerfil(perfil: Perfil, usuarioId: number): Promise<void> {
+  // Solo se puede guardar texto: convertimos el objeto a JSON
+  await AsyncStorage.setItem(clavePerfil(usuarioId), JSON.stringify(perfil));
+}
+
+export async function obtenerPerfil(usuarioId: number): Promise<Perfil> {
+  const texto = await AsyncStorage.getItem(clavePerfil(usuarioId));
   if (texto === null) return PERFIL_VACIO; // primera vez: no hay nada guardado
   try {
     return { ...PERFIL_VACIO, ...JSON.parse(texto) };

@@ -1,7 +1,7 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 
 // Versión actual del esquema. Súbela cuando cambies las tablas.
-const VERSION_BD = 1;
+const VERSION_BD = 2;
 
 /**
  * Crea o actualiza las tablas. Se ejecuta UNA vez al abrir la app
@@ -25,6 +25,37 @@ export async function migrarBaseDeDatos(db: SQLiteDatabase): Promise<void> {
         creado_en  TEXT    NOT NULL
       );
     `);
+  }
+
+  if (versionActual < 2) {
+    await db.execAsync(`
+      CREATE TABLE IF NOT EXISTS usuarios (
+        id              INTEGER PRIMARY KEY AUTOINCREMENT,
+        nombre          TEXT    NOT NULL,
+        correo          TEXT    NOT NULL UNIQUE,
+        sal             TEXT    NOT NULL,
+        hash_password   TEXT    NOT NULL,
+        intentos        INTEGER NOT NULL DEFAULT 0,
+        bloqueado_hasta TEXT
+      );
+
+      CREATE TABLE IF NOT EXISTS sesiones (
+        id         INTEGER PRIMARY KEY AUTOINCREMENT,
+        usuario_id INTEGER NOT NULL,
+        token_hash TEXT    NOT NULL UNIQUE,
+        creado_en  TEXT    NOT NULL,
+        expira_en  TEXT    NOT NULL,
+        FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE
+      );
+    `);
+
+    const columnas = await db.getAllAsync<{ name: string }>(
+      'PRAGMA table_info(reportes)'
+    );
+    const tieneUsuario = columnas.some((columna) => columna.name === 'usuario_id');
+    if (!tieneUsuario) {
+      await db.execAsync('ALTER TABLE reportes ADD COLUMN usuario_id INTEGER');
+    }
   }
 
   await db.execAsync(`PRAGMA user_version = ${VERSION_BD}`);

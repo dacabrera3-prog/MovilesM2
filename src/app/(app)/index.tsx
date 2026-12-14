@@ -14,6 +14,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 
+import { useSession } from '@/auth/SessionProvider';
 import { ReporteItem } from '@/components/ReporteItem';
 import { Colores } from '@/constants/colores';
 import {
@@ -31,6 +32,7 @@ const FORMULARIO_VACIO: DatosReporte = { titulo: '', categoria: CATEGORIAS[0], b
 
 export default function ReportesScreen() {
   const db = useSQLiteContext();
+  const { usuario } = useSession();
   const [reportes, setReportes] = useState<Reporte[]>([]);
   const [datos, setDatos] = useState<DatosReporte>(FORMULARIO_VACIO);
   const [categoriaFiltro, setCategoriaFiltro] = useState<string | null>(null);
@@ -40,7 +42,8 @@ export default function ReportesScreen() {
 
   const cargar = useCallback(async () => {
     try {
-      setReportes(await obtenerReportes(db, categoriaFiltro ?? undefined));
+      if (!usuario) return;
+      setReportes(await obtenerReportes(db, usuario.id, categoriaFiltro ?? undefined));
       setMensajeError('');
     } catch (error) {
       console.error('No se pudieron cargar los reportes.', error);
@@ -48,7 +51,7 @@ export default function ReportesScreen() {
     } finally {
       setCargando(false);
     }
-  }, [db, categoriaFiltro]);
+  }, [db, categoriaFiltro, usuario]);
 
   useFocusEffect(
     useCallback(() => {
@@ -68,7 +71,8 @@ export default function ReportesScreen() {
     setGuardando(true);
     setMensajeError('');
     try {
-      await crearReporte(db, datos);
+      if (!usuario) return;
+      await crearReporte(db, usuario.id, datos);
       setDatos(FORMULARIO_VACIO);
       await cargar();
     } catch (error) {
@@ -202,10 +206,14 @@ export default function ReportesScreen() {
               <ReporteItem
                 reporte={item}
                 onToggle={(reporte) =>
-                  void actualizarReporte(() => cambiarEstadoReporte(db, reporte))
+                  usuario
+                    ? void actualizarReporte(() => cambiarEstadoReporte(db, reporte, usuario.id))
+                    : undefined
                 }
                 onDelete={(reporte) =>
-                  void actualizarReporte(() => eliminarReporte(db, reporte.id))
+                  usuario
+                    ? void actualizarReporte(() => eliminarReporte(db, reporte.id, usuario.id))
+                    : undefined
                 }
               />
             )}

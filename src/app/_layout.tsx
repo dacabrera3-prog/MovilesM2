@@ -1,38 +1,41 @@
-import { Tabs } from 'expo-router/js-tabs';
 import { SQLiteProvider } from 'expo-sqlite';
-import { Text } from 'react-native';
+import { Stack } from 'expo-router';
+import { ActivityIndicator, View } from 'react-native';
 
-import { Colores } from '@/constants/colores';
 import { migrarBaseDeDatos } from '@/db/database';
+import { SessionProvider, useSession } from '@/auth/SessionProvider';
 
 export default function RootLayout() {
   return (
-    // Abre (o crea) el archivo ecoreporte.db y ejecuta la migración antes de mostrar las pantallas
     <SQLiteProvider databaseName="ecoreporte.db" onInit={migrarBaseDeDatos}>
-      <Tabs
-        screenOptions={{
-          headerStyle: { backgroundColor: Colores.primario },
-          headerTintColor: '#FFFFFF',
-          tabBarActiveTintColor: Colores.primario,
-          tabBarInactiveTintColor: Colores.textoSuave,
-        }}
-      >
-        <Tabs.Screen
-          name="index"
-          options={{
-            title: 'Reportes',
-            tabBarIcon: () => <Text style={{ fontSize: 20 }}>📋</Text>,
-          }}
-        />
-        <Tabs.Screen
-          name="perfil"
-          options={{
-            title: 'Mi perfil',
-            tabBarIcon: () => <Text style={{ fontSize: 20 }}>👤</Text>,
-          }}
-        />
-        <Tabs.Screen name="explore" options={{ href: null }} />
-      </Tabs>
+      <SessionProvider>
+        <NavigationRoot />
+      </SessionProvider>
     </SQLiteProvider>
+  );
+}
+
+function NavigationRoot() {
+  const { usuario, cargando } = useSession();
+
+  if (cargando) {
+    return (
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+        <ActivityIndicator size="large" />
+      </View>
+    );
+  }
+
+  return (
+    <Stack screenOptions={{ headerShown: false }}>
+      <Stack.Protected guard={!usuario}>
+        <Stack.Screen name="login" />
+        <Stack.Screen name="register" />
+      </Stack.Protected>
+
+      <Stack.Protected guard={Boolean(usuario)}>
+        <Stack.Screen name="(app)" />
+      </Stack.Protected>
+    </Stack>
   );
 }
