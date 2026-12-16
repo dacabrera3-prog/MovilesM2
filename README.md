@@ -2,12 +2,25 @@
 
 Aplicación Expo/React Native para registrar reportes ambientales y consultar únicamente los reportes asociados al usuario autenticado.
 
+## Foto y ubicación en reportes
+
+- Al crear un reporte puedes tomar una foto o elegir una imagen de la galería. La app copia la imagen al almacenamiento persistente del dispositivo, así la miniatura sigue disponible después de cerrar Expo Go.
+- El botón de ubicación solicita permiso en ese momento, guarda las coordenadas y sugiere el barrio cuando el dispositivo puede resolverlo. Foto y GPS son opcionales; el reporte se puede guardar si se deniega cualquiera de los permisos.
+- Después de guardar se intenta mostrar una notificación local. Si se deniega el permiso de notificaciones, el reporte igualmente queda guardado.
+- Los reportes conservan los campos de la versión anterior; SQLite los migra al esquema v3 al abrir la app.
+
 ## Inicio
 
 ```bash
 npm install
 npx expo start
 ```
+
+Prueba cámara, galería, GPS y notificaciones en un teléfono con Expo Go. El navegador no tiene cámara nativa ni notificaciones locales, y la sugerencia de barrio requiere geocodificación del dispositivo.
+
+## Configuración de Supabase
+
+Completa `.env` con `EXPO_PUBLIC_SUPABASE_URL` y la clave publicable (`EXPO_PUBLIC_SUPABASE_KEY` o `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`), disponibles en **Project Settings → API Keys**. El cliente singleton está en `src/services/supabase.ts`. `.env.example` es solo una plantilla; nunca copies una clave `sb_secret_...` o `service_role` a la app. Reinicia Expo después de cambiar variables `EXPO_PUBLIC_*`.
 
 ## Flujo de autenticación
 

@@ -1,7 +1,7 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 
 // Versión actual del esquema. Súbela cuando cambies las tablas.
-const VERSION_BD = 2;
+const VERSION_BD = 4;
 
 /**
  * Crea o actualiza las tablas. Se ejecuta UNA vez al abrir la app
@@ -55,6 +55,32 @@ export async function migrarBaseDeDatos(db: SQLiteDatabase): Promise<void> {
     const tieneUsuario = columnas.some((columna) => columna.name === 'usuario_id');
     if (!tieneUsuario) {
       await db.execAsync('ALTER TABLE reportes ADD COLUMN usuario_id INTEGER');
+    }
+  }
+
+  if (versionActual < 3) {
+    const columnas = await db.getAllAsync<{ name: string }>(
+      'PRAGMA table_info(reportes)'
+    );
+    const nombresColumnas = new Set(columnas.map((columna) => columna.name));
+
+    if (!nombresColumnas.has('foto_uri')) {
+      await db.execAsync('ALTER TABLE reportes ADD COLUMN foto_uri TEXT');
+    }
+    if (!nombresColumnas.has('latitud')) {
+      await db.execAsync('ALTER TABLE reportes ADD COLUMN latitud REAL');
+    }
+    if (!nombresColumnas.has('longitud')) {
+      await db.execAsync('ALTER TABLE reportes ADD COLUMN longitud REAL');
+    }
+  }
+
+  if (versionActual < 4) {
+    const columnas = await db.getAllAsync<{ name: string }>(
+      'PRAGMA table_info(reportes)'
+    );
+    if (!columnas.some((columna) => columna.name === 'remoto_id')) {
+      await db.execAsync('ALTER TABLE reportes ADD COLUMN remoto_id INTEGER');
     }
   }
 

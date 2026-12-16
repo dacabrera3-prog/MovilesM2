@@ -1,3 +1,6 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as SecureStore from 'expo-secure-store';
+import { useSQLiteContext } from 'expo-sqlite';
 import {
   createContext,
   use,
@@ -6,15 +9,12 @@ import {
   type PropsWithChildren,
 } from 'react';
 import { Platform } from 'react-native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import * as SecureStore from 'expo-secure-store';
-import { useSQLiteContext } from 'expo-sqlite';
 
 import {
   cerrarSesion,
   obtenerSesion,
-  type Usuario,
   type ResultadoAutenticacion,
+  type Usuario,
 } from '@/db/auth';
 
 const CLAVE_TOKEN = 'ecoreporte.session.token';
