@@ -163,7 +163,7 @@ export default function ReportesScreen() {
       await cargar();
     } catch (error) {
       console.error('No se pudo publicar el reporte en la comunidad.', error);
-      setMensajeError(mensajeDeError(error));
+      setMensajeError(`${mensajeDeError(error)} El reporte sigue guardado en tu celular.`);
     } finally {
       publicacionesEnCursoRef.current.delete(reporte.id);
       setPublicacionesEnCurso((actuales) => {

@@ -22,6 +22,8 @@ Prueba cámara, galería, GPS y notificaciones en un teléfono con Expo Go. El n
 
 Completa `.env` con `EXPO_PUBLIC_SUPABASE_URL` y la clave publicable (`EXPO_PUBLIC_SUPABASE_KEY` o `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`), disponibles en **Project Settings → API Keys**. El cliente singleton está en `src/services/supabase.ts`. `.env.example` es solo una plantilla; nunca copies una clave `sb_secret_...` o `service_role` a la app. Reinicia Expo después de cambiar variables `EXPO_PUBLIC_*`.
 
+Ejecuta `supabase/esquema.sql` en **Supabase → SQL Editor**. El esquema permite a la app leer reportes comunitarios e insertar nuevos con el rol `anon`; RLS bloquea las demás operaciones desde la app. Los reportes publicados son públicos e incluyen título, categoría, barrio y ubicación.
+
 ## Flujo de autenticación
 
 ```mermaid

@@ -14,3 +14,25 @@ create table if not exists public.reportes_publicos (
   resuelto boolean not null default false,
   creado_en timestamptz not null default now()
 );
+
+-- La app usa autenticación local, así que las peticiones a Supabase usan el rol anon.
+-- Estos reportes son públicos: cualquiera puede consultarlos y publicar uno.
+alter table public.reportes_publicos enable row level security;
+
+revoke all on table public.reportes_publicos from anon, authenticated;
+grant usage on schema public to anon;
+grant select, insert on table public.reportes_publicos to anon;
+
+drop policy if exists reportes_publicos_lectura_anon on public.reportes_publicos;
+create policy reportes_publicos_lectura_anon
+  on public.reportes_publicos
+  for select
+  to anon
+  using (true);
+
+drop policy if exists reportes_publicos_insercion_anon on public.reportes_publicos;
+create policy reportes_publicos_insercion_anon
+  on public.reportes_publicos
+  for insert
+  to anon
+  with check (true);
