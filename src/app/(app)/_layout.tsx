@@ -21,6 +21,13 @@ export default function AppTabsLayout() {
         }}
       />
       <Tabs.Screen
+        name="mapa"
+        options={{
+          title: 'Mapa',
+          tabBarIcon: () => <Text style={{ fontSize: 20 }}>🗺️</Text>,
+        }}
+      />
+      <Tabs.Screen
         name="perfil"
         options={{
           title: 'Mi perfil',
